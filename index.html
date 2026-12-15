@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>落ち物仕分け！Wi-Fi？ Bluetooth？キャッチ - 中学校 技術科Webゲーム</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap');
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        ruby rt {
+            font-size: 0.65em;
+            color: #2563eb;
+            font-weight: 700;
+        }
+
+        button {
+            touch-action: manipulation;
+        }
+
+        /* スクロールバー（図鑑用） */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between bg-slate-100">
+
+    <!-- ==================== ヘッダー ==================== -->
+    <header class="bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-4 pt-1 pb-2 shadow-sm z-20 shrink-0">
+        <div class="max-w-4xl mx-auto flex justify-end">
+            <span class="text-[10px] tracking-wider text-slate-400/70 font-medium select-none">© t-suzuki</span>
+        </div>
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="bg-blue-600 text-white p-1.5 sm:p-2 rounded-xl shadow-sm shrink-0">
+                    <i class="fa-solid fa-cubes-stacked text-sm sm:text-lg"></i>
+                </div>
+                <h1 class="text-xs sm:text-lg font-black tracking-tight text-slate-900 truncate">
+                    落ち物<ruby>仕分<rt>しわ</rt></ruby>け！Wi-Fi？ Bluetooth？
+                </h1>
+            </div>
+
+            <!-- 右上ボタン群：最初に戻る・やり方・図鑑・全画面 -->
+            <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                <button id="header-home-btn" type="button" onclick="returnToTitle()" class="hidden bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                    <i class="fa-solid fa-house"></i>
+                    <span>最初へ</span>
+                </button>
+                <button type="button" onclick="openHelpModal()" class="bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-black text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <span>やり方</span>
+                </button>
+                <button type="button" onclick="openEncyclopediaModal()" class="bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-black text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>図鑑(<span id="header-dex-count">0</span>/36)</span>
+                </button>
+                <button id="fullscreen-btn" type="button" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-2 py-1.5 rounded-lg border border-slate-300 flex items-center gap-1">
+                    <i class="fa-solid fa-expand"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== メイン領域 ==================== -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-3 py-2 flex flex-col justify-center items-center overflow-hidden">
+
+        <!-- ① スタート画面 -->
+        <section id="start-screen" class="w-full max-w-xl bg-white border-2 border-slate-200 rounded-3xl p-4 sm:p-6 shadow-xl text-center space-y-3.5 overflow-y-auto max-h-full">
+            <div class="inline-block bg-blue-100 text-blue-800 border border-blue-200 text-xs font-black px-3.5 py-0.5 rounded-full">
+                中1 技術科・情報通信ネットワーク 落ち物パズル（全36種）
+            </div>
+
+            <h2 class="text-xl sm:text-3xl font-black text-slate-900 leading-tight">
+                上から落ちてくるお題を<br>
+                左右の「かご」に<ruby>仕分<rt>しわ</rt></ruby>けよう！
+            </h2>
+
+            <!-- 2つのかごのルール -->
+            <div class="grid grid-cols-2 gap-2.5 text-left text-xs font-bold">
+                <div class="bg-blue-50 border-2 border-blue-400 rounded-2xl p-2.5 space-y-0.5">
+                    <div class="text-blue-700 font-black text-sm flex items-center gap-1">
+                        <i class="fa-brands fa-bluetooth-b"></i> 左かご：Bluetooth
+                    </div>
+                    <p class="text-slate-700 text-[11px] leading-snug">
+                        イヤホン・マウス等の<strong><ruby>周辺<rt>しゅうへん</rt></ruby>機器</strong>・素早い接続
+                    </p>
+                </div>
+                <div class="bg-orange-50 border-2 border-orange-400 rounded-2xl p-2.5 space-y-0.5">
+                    <div class="text-orange-600 font-black text-sm flex items-center gap-1">
+                        <i class="fa-solid fa-wifi"></i> 右かご：Wi-Fi
+                    </div>
+                    <p class="text-slate-700 text-[11px] leading-snug">
+                        動画・大容量通信・ネット検索・高い安全性
+                    </p>
+                </div>
+            </div>
+
+            <!-- 5段階難易度セレクト -->
+            <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3 space-y-2">
+                <div class="text-xs font-black text-slate-700 flex items-center justify-between">
+                    <span>🔥 難易度（落下スピード）を選ぼう！</span>
+                    <span id="diff-desc-label" class="text-emerald-700">🐢 とってもゆっくり（初心者向け）</span>
+                </div>
+                <div class="grid grid-cols-5 gap-1.5 text-xs font-black" id="difficulty-buttons">
+                    <button type="button" onclick="selectDifficulty('easy')" data-diff="easy" class="diff-btn py-2.5 px-1 rounded-xl border-2 border-emerald-500 bg-emerald-500 text-white shadow transition">
+                        かんたん
+                    </button>
+                    <button type="button" onclick="selectDifficulty('normal')" data-diff="normal" class="diff-btn py-2.5 px-1 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">
+                        ふつう
+                    </button>
+                    <button type="button" onclick="selectDifficulty('hard')" data-diff="hard" class="diff-btn py-2.5 px-1 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">
+                        むずかしい
+                    </button>
+                    <button type="button" onclick="selectDifficulty('oni')" data-diff="oni" class="diff-btn py-2.5 px-1 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">
+                        👹 鬼
+                    </button>
+                    <button type="button" onclick="selectDifficulty('god')" data-diff="god" class="diff-btn py-2.5 px-1 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">
+                        ⚡ 神
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="openHelpModal()" class="bg-sky-100 hover:bg-sky-200 active:scale-95 text-sky-950 font-black text-sm py-3 rounded-2xl border-2 border-sky-300 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-circle-question text-sky-600"></i>
+                    <span>やり方を見る</span>
+                </button>
+                <button type="button" onclick="openEncyclopediaModal()" class="bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 font-black text-sm py-3 rounded-2xl border-2 border-amber-300 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-book-open text-amber-600"></i>
+                    <span>お題図鑑（全36種）</span>
+                </button>
+            </div>
+
+            <button type="button" onclick="startGame()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-95 text-white font-black text-lg sm:text-xl py-3.5 rounded-2xl shadow-lg border-2 border-blue-400 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-play"></i>
+                <span>スタート！（30秒 ／ ミス5回で終了）</span>
+            </button>
+        </section>
+
+        <!-- ② プレイ画面 -->
+        <section id="play-screen" class="hidden w-full h-full max-w-2xl flex flex-col justify-between gap-1.5">
+            <!-- 上部HUD：最初に戻る・残り時間・ライフ5個・スコア・NEXT -->
+            <div class="bg-white border-2 border-slate-200 rounded-2xl px-2.5 py-1.5 shadow-sm flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+                <div class="flex items-center gap-2 sm:gap-2.5 font-black text-xs sm:text-sm">
+                    <button type="button" onclick="returnToTitle()" class="bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 px-2 py-1 rounded-lg text-[11px] font-black flex items-center gap-1 shrink-0" title="最初の画面に戻る">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span class="hidden sm:inline">最初へ</span>
+                    </button>
+                    <div class="text-slate-800">
+                        ⏱️ <strong id="timer-text" class="text-base sm:text-xl text-rose-600">30</strong>秒
+                    </div>
+                    <div class="text-slate-800">
+                        🏆 <strong id="score-text" class="text-base sm:text-xl text-blue-600">0</strong>点
+                    </div>
+                    <span id="play-diff-badge" class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-black">
+                        かんたん
+                    </span>
+                </div>
+
+                <!-- 残りライフ（ミス5回でゲームオーバー） -->
+                <div id="life-hearts" class="text-xs sm:text-base tracking-tighter" title="ミス5回でゲームオーバー">
+                    ❤️❤️❤️❤️❤️
+                </div>
+
+                <!-- テトリス風 NEXT（次のお題）表示 -->
+                <div class="flex items-center gap-1 bg-slate-100 border border-slate-300 rounded-xl px-2 py-1 min-w-0">
+                    <span class="text-[9px] font-black text-slate-500 shrink-0">NEXT</span>
+                    <span id="next-icon" class="text-sm sm:text-base shrink-0">🖱️</span>
+                    <span id="next-title" class="text-[10px] sm:text-xs font-black text-slate-800 max-w-[70px] sm:max-w-[115px] truncate">ワイヤレスマウス</span>
+                </div>
+            </div>
+
+            <!-- 中央：Canvas 落ち物フィールド -->
+            <div class="flex-grow w-full flex justify-center items-center min-h-0 relative">
+                <canvas id="game-canvas" class="bg-slate-900 rounded-2xl border-4 border-slate-700 shadow-lg w-full h-full block"></canvas>
+            </div>
+
+            <!-- 下部：Chromebookタッチ操作用ビッグコントローラー -->
+            <div class="grid grid-cols-12 gap-2 shrink-0 pb-0.5">
+                <button type="button" onpointerdown="moveHorizontal(-1)" class="col-span-4 bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-black py-3 sm:py-3.5 rounded-2xl shadow border-b-4 border-slate-900 flex items-center justify-center gap-1.5 text-base sm:text-xl">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>左へ</span>
+                </button>
+
+                <button type="button" onpointerdown="hardDrop()" class="col-span-4 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black py-3 sm:py-3.5 rounded-2xl shadow border-b-4 border-emerald-800 flex items-center justify-center gap-1.5 text-base sm:text-xl">
+                    <i class="fa-solid fa-angles-down"></i>
+                    <span>落とす！</span>
+                </button>
+
+                <button type="button" onpointerdown="moveHorizontal(1)" class="col-span-4 bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-black py-3 sm:py-3.5 rounded-2xl shadow border-b-4 border-slate-900 flex items-center justify-center gap-1.5 text-base sm:text-xl">
+                    <span>右へ</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ③ リザルト画面 -->
+        <section id="result-screen" class="hidden w-full max-w-xl bg-white border-2 border-slate-200 rounded-3xl p-5 sm:p-6 shadow-xl text-center space-y-3.5 overflow-y-auto max-h-full">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <span id="result-end-reason" class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black px-3 py-0.5 rounded-full">
+                    🏁 30秒タイムアップ！
+                </span>
+                <span id="result-diff-tag" class="bg-blue-100 text-blue-900 border border-blue-300 text-xs font-black px-3 py-0.5 rounded-full">
+                    難易度：かんたん
+                </span>
+            </div>
+
+            <div>
+                <div class="text-xs font-bold text-slate-500">あなたのスコア</div>
+                <div id="result-score" class="text-4xl sm:text-5xl font-black text-blue-600 my-0.5">0 点</div>
+                <div id="result-rank" class="inline-block bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-black text-sm sm:text-base px-4 py-1 rounded-full shadow-xs mt-1">
+                    🏆 ネットワークマスター！
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 font-black">
+                <div>
+                    <div class="text-[11px] text-slate-500">仕分け成功</div>
+                    <div id="result-correct" class="text-lg sm:text-xl text-emerald-600">0 個</div>
+                </div>
+                <div>
+                    <div class="text-[11px] text-slate-500">最大連続</div>
+                    <div id="result-max-combo" class="text-lg sm:text-xl text-amber-600">0 連続</div>
+                </div>
+                <div>
+                    <div class="text-[11px] text-slate-500">図鑑登録</div>
+                    <div id="result-dex" class="text-lg sm:text-xl text-blue-600">0 / 36</div>
+                </div>
+            </div>
+
+            <div id="review-box" class="hidden text-left bg-rose-50 border-2 border-rose-200 rounded-2xl p-3 space-y-1 max-h-28 overflow-y-auto">
+                <div class="text-xs font-black text-rose-800">📝 まちがえたお題を確認しよう！</div>
+                <ul id="review-list" class="text-xs font-bold text-slate-700 space-y-1 list-disc list-inside"></ul>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" onclick="returnToTitle()" class="bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-800 font-black text-sm sm:text-base py-3.5 rounded-2xl transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-house"></i>
+                    <span>最初に戻る（難易度変更）</span>
+                </button>
+                <button type="button" onclick="startGame()" class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-black text-sm sm:text-base py-3.5 rounded-2xl shadow-lg transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>もう1回挑戦！</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== モーダル①：やり方ガイド ==================== -->
+    <div id="help-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white border-2 border-slate-200 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <h3 class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-question text-sky-600"></i> ゲームのやり方＆仕分けのコツ
+                </h3>
+                <button type="button" onclick="closeHelpModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 w-8 h-8 rounded-full font-black">✕</button>
+            </div>
+
+            <div class="space-y-3 text-xs sm:text-sm font-bold text-slate-700">
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1">
+                    <div class="text-slate-900 font-black">① 30秒間でたくさん仕分けよう！（ミス5回でゲームオーバー）</div>
+                    <p>画面の上から落ちてくるお題ブロックを左右に動かして、下の<strong>「Bluetoothかご（左）」</strong>か<strong>「Wi-Fiかご（右）」</strong>に落とします。<strong>ミスを5回すると即ゲームオーバー</strong>になるので注意！</p>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1">
+                    <div class="text-slate-900 font-black">② 操作方法（どれでもOK！）</div>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li>画面下の<strong>【◀ 左へ】【▼ 落とす！】【右へ ▶】</strong>ボタンをタップ</li>
+                        <li>ゲーム画面の<strong>左半分・右半分を直接タップ</strong>しても移動！</li>
+                        <li>キーボードの<strong>「←」「→」キー</strong>で移動、<strong>「↓」または「スペース」</strong>で即落下！</li>
+                    </ul>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-blue-50 border border-blue-300 p-3 rounded-2xl space-y-1">
+                        <div class="text-blue-800 font-black">🟦 Bluetooth の特徴</div>
+                        <ul class="text-[11px] list-disc list-inside text-slate-700 space-y-0.5">
+                            <li>イヤホン・マウス・キーボード等の周辺機器</li>
+                            <li>周波数帯は <strong>2.4GHz</strong> のみ</li>
+                            <li>手続きが簡単で<strong>素早くつながる</strong></li>
+                            <li>セキュリティはやや低い・省電力</li>
+                        </ul>
+                    </div>
+                    <div class="bg-orange-50 border border-orange-300 p-3 rounded-2xl space-y-1">
+                        <div class="text-orange-800 font-black">🟧 Wi-Fi の特徴</div>
+                        <ul class="text-[11px] list-disc list-inside text-slate-700 space-y-0.5">
+                            <li>動画配信・大容量データ・ネット接続</li>
+                            <li>周波数帯は <strong>2.4GHz と 5GHz</strong></li>
+                            <li>手続きはやや複雑・ルータ経由</li>
+                            <li>セキュリティが<strong>比較的高い</strong></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-300 p-2.5 rounded-xl text-xs text-amber-950">
+                    📖 <strong>図鑑コンプリートを目指そう！</strong> 正しく仕分けできたお題は全36種類の「お題図鑑」に自動で登録されます。
+                </div>
+            </div>
+
+            <button type="button" onclick="closeHelpModal()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-3 rounded-2xl shadow">
+                わかった！閉じる
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== モーダル②：全36種 お題図鑑 ==================== -->
+    <div id="dex-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white border-2 border-slate-200 rounded-3xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 shrink-0">
+                <div>
+                    <h3 class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-book-open text-amber-500"></i> 通信アイテム図鑑（全36種類）
+                    </h3>
+                    <p class="text-xs font-bold text-slate-500">
+                        ゲームで正しく仕分けすると図鑑に登録されます！（現在 <strong id="dex-modal-count" class="text-blue-600">0</strong> / 36 種類発見）
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="unlockAllDexDebug()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-slate-300" title="先生・復習用にすべて表示">
+                        全開放
+                    </button>
+                    <button type="button" onclick="closeEncyclopediaModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 w-8 h-8 rounded-full font-black">✕</button>
+                </div>
+            </div>
+
+            <!-- フィルタータブ -->
+            <div class="flex gap-1.5 py-2.5 shrink-0 text-xs font-black">
+                <button type="button" onclick="setDexFilter('all')" id="dex-tab-all" class="bg-slate-800 text-white px-3 py-1.5 rounded-xl">すべて (36)</button>
+                <button type="button" onclick="setDexFilter('bluetooth')" id="dex-tab-bt" class="bg-blue-100 text-blue-900 px-3 py-1.5 rounded-xl">🟦 Bluetooth (18)</button>
+                <button type="button" onclick="setDexFilter('wifi')" id="dex-tab-wifi" class="bg-orange-100 text-orange-900 px-3 py-1.5 rounded-xl">🟧 Wi-Fi (18)</button>
+            </div>
+
+            <!-- 図鑑カードグリッド -->
+            <div id="dex-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto pr-1 flex-grow"></div>
+
+            <div class="pt-3 shrink-0">
+                <button type="button" onclick="closeEncyclopediaModal()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-black py-3 rounded-2xl">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JavaScript ==================== -->
+    <script>
+        // =========================================================================
+        // 全36種類の充実お題データベース（Bluetooth 18種 ＋ Wi-Fi 18種）
+        // =========================================================================
+        const ITEMS = [
+            // --- Bluetooth 18種 ---
+            { id: "bt01", icon: "🎧", title: "ワイヤレスイヤホン", sub: "周辺機器の接続", answer: "bluetooth", reason: "スマホと耳元のイヤホンをケーブルなしで素早くつなぐ周辺機器は Bluetooth！" },
+            { id: "bt02", icon: "🖱️", title: "ワイヤレスマウス", sub: "周辺機器の接続", answer: "bluetooth", reason: "PCやタブレットにマウスをつなぐ周辺機器接続は Bluetooth！" },
+            { id: "bt03", icon: "⌨️", title: "無線キーボード", sub: "周辺機器の接続", answer: "bluetooth", reason: "文字入力用のキーボードなどの周辺機器は Bluetooth！" },
+            { id: "bt04", icon: "🔊", title: "ポータブルスピーカー", sub: "周辺機器の接続", answer: "bluetooth", reason: "スマホの音楽を近くのスピーカーへ飛ばす周辺機器は Bluetooth！" },
+            { id: "bt05", icon: "🎮", title: "ゲームコントローラー", sub: "周辺機器の接続", answer: "bluetooth", reason: "ゲーム機本体とコントローラーの無線接続は Bluetooth！" },
+            { id: "bt06", icon: "⌚", title: "スマートウォッチ連携", sub: "周辺機器の接続", answer: "bluetooth", reason: "腕時計にスマホの通知や歩数を送る省電力通信は Bluetooth！" },
+            { id: "bt07", icon: "✏️", title: "タブレット用タッチペン", sub: "周辺機器の接続", answer: "bluetooth", reason: "筆圧やボタン情報をタブレットに送る周辺機器は Bluetooth！" },
+            { id: "bt08", icon: "🎤", title: "ワイヤレスマイク", sub: "周辺機器の接続", answer: "bluetooth", reason: "音声をスマホやPCに送る周辺機器は Bluetooth！" },
+            { id: "bt09", icon: "🖨️", title: "小型モバイルプリンタ", sub: "周辺機器の接続", answer: "bluetooth", reason: "スマホから直接つないでレシートや写真を印刷する周辺機器は Bluetooth！" },
+            { id: "bt10", icon: "⚖️", title: "スマホ連動の体重計", sub: "周辺機器・近距離", answer: "bluetooth", reason: "乗るだけでスマホアプリに体重データを送る省電力機器は Bluetooth！" },
+            { id: "bt11", icon: "🔑", title: "紛失防止タグ（AirTag等）", sub: "近距離・省電力", answer: "bluetooth", reason: "カギや財布につけて電池1個で1年動く省電力通信は Bluetooth！" },
+            { id: "bt12", icon: "🚗", title: "カーナビのハンズフリー通話", sub: "車内の周辺機器", answer: "bluetooth", reason: "車に乗ると自動でスマホとつながり通話・音楽再生できるのは Bluetooth！" },
+            { id: "bt13", icon: "⚡", title: "手続き不要で素早くつながる", sub: "接続性の特徴", answer: "bluetooth", reason: "一度ペアリングすれば電源を入れるだけですぐつながるのが Bluetooth！" },
+            { id: "bt14", icon: "📻", title: "周波数帯は「2.4GHz」のみ", sub: "周波数帯の特徴", answer: "bluetooth", reason: "Bluetoothは2.4GHz帯のみを使用します（Wi-Fiは2.4GHzと5GHz）。" },
+            { id: "bt15", icon: "🔋", title: "消費電力がとても少ない", sub: "省電力の特徴", answer: "bluetooth", reason: "小さな電池でも長時間動く省電力設計が Bluetooth の強み！" },
+            { id: "bt16", icon: "🔓", title: "セキュリティは「やや低い」", sub: "安全性の特徴", answer: "bluetooth", reason: "接続が手軽なぶん、Wi-Fiと比べるとセキュリティはやや低い特徴があります。" },
+            { id: "bt17", icon: "📸", title: "スマホ用リモコンシャッター", sub: "周辺機器の接続", answer: "bluetooth", reason: "離れた場所からスマホのカメラシャッターを切る小型周辺機器は Bluetooth！" },
+            { id: "bt18", icon: "🩺", title: "デジタル血圧計のデータ送信", sub: "周辺機器の接続", answer: "bluetooth", reason: "測定結果をスマホの健康アプリへ送る周辺機器は Bluetooth！" },
+
+            // --- Wi-Fi 18種 ---
+            { id: "wf01", icon: "🎬", title: "YouTubeの高画質動画", sub: "大容量コンテンツ", answer: "wifi", reason: "動画などの大容量コンテンツの配信は高速な Wi-Fi！" },
+            { id: "wf02", icon: "📁", title: "スマホ・PC間のファイル交換", sub: "データ通信", answer: "wifi", reason: "スマホやパソコンどうしのデータ通信・ファイル交換は Wi-Fi！" },
+            { id: "wf03", icon: "💻", title: "Chromebookで調べ学習", sub: "LAN・ネット接続", answer: "wifi", reason: "学校のルータ（アクセスポイント）経由でネットにつなぐのは Wi-Fi！" },
+            { id: "wf04", icon: "📺", title: "テレビでネット映画配信", sub: "大容量コンテンツ", answer: "wifi", reason: "テレビを自宅ルータにつないで映画などの大容量映像を見るのは Wi-Fi！" },
+            { id: "wf05", icon: "⚔️", title: "オンライン対戦ゲーム", sub: "高速・安定通信", answer: "wifi", reason: "世界中のプレイヤーと高速にデータをやりとりするネット通信は Wi-Fi！" },
+            { id: "wf06", icon: "📹", title: "ビデオ通話・オンライン授業", sub: "大容量・双方向", answer: "wifi", reason: "映像と音声をリアルタイムで送り合う大容量通信は Wi-Fi！" },
+            { id: "wf07", icon: "☁️", title: "クラウドへの写真バックアップ", sub: "大容量データ送信", answer: "wifi", reason: "何百枚もの写真データをネット上のサーバへ送るのは Wi-Fi！" },
+            { id: "wf08", icon: "⬇️", title: "大型アプリのダウンロード", sub: "大容量データ受信", answer: "wifi", reason: "ギガ単位の大きなゲームやOS更新データを落とすのは Wi-Fi！" },
+            { id: "wf09", icon: "📡", title: "「2.4GHz」と「5GHz」の2種類", sub: "周波数帯の特徴", answer: "wifi", reason: "壁に強い2.4GHzと超高速な5GHzの2つの周波数帯を使うのは Wi-Fi！" },
+            { id: "wf10", icon: "🛡️", title: "セキュリティが「比較的高い」", sub: "安全性の特徴", answer: "wifi", reason: "暗号化方式やパスワード認証によりセキュリティが比較的高いのは Wi-Fi！" },
+            { id: "wf11", icon: "🔐", title: "接続手続きが「やや複雑」", sub: "接続性の特徴", answer: "wifi", reason: "ネットワーク名（SSID）とパスワード入力が必要で手続きがやや複雑なのは Wi-Fi！" },
+            { id: "wf12", icon: "🏠", title: "ルータ経由で自宅LANに接続", sub: "ネットワーク構成", answer: "wifi", reason: "無線でLAN（Local Area Network）に接続しインターネットへつなぐのは Wi-Fi！" },
+            { id: "wf13", icon: "📱", title: "スマホのOSアップデート", sub: "大容量データ受信", answer: "wifi", reason: "大容量のシステムデータを高速・安定してダウンロードするのは Wi-Fi！" },
+            { id: "wf14", icon: "🎥", title: "ライブ配信の生放送を見る", sub: "大容量コンテンツ", answer: "wifi", reason: "リアルタイム動画ストリーミング（大容量コンテンツ配信）は Wi-Fi！" },
+            { id: "wf15", icon: "🏫", title: "デジタル教科書の動画再生", sub: "学校LAN通信", answer: "wifi", reason: "教室の無線LANから大容量教材データを読み込むのは Wi-Fi！" },
+            { id: "wf16", icon: "🤖", title: "スマート家電のクラウド遠隔操作", sub: "IoT・ネット経由", answer: "wifi", reason: "外出先から自宅ルータ経由でエアコン等を操作するネット通信は Wi-Fi！" },
+            { id: "wf17", icon: "🚀", title: "通信速度がとても速い", sub: "速度の特徴", answer: "wifi", reason: "Bluetoothに比べて圧倒的に通信速度が速く大容量に強いのが Wi-Fi！" },
+            { id: "wf18", icon: "🏢", title: "部屋全体や建物内を広くカバー", sub: "通信距離の特徴", answer: "wifi", reason: "ルータを中心に部屋中・フロア全体に電波を届けられるのは Wi-Fi！" }
+        ];
+
+        // =========================================================================
+        // 5段階の難易度設定（時間：30秒固定、ミス5回でゲームオーバー）
+        // =========================================================================
+        const DIFFICULTIES = {
+            easy: {
+                name: "かんたん",
+                badgeClass: "bg-emerald-100 text-emerald-800",
+                desc: "🐢 とってもゆっくり（初心者向け）",
+                fallSpeed: 0.14,
+                multiplier: 1.0
+            },
+            normal: {
+                name: "ふつう",
+                badgeClass: "bg-sky-100 text-sky-800",
+                desc: "🚶 ちょうどいい標準スピード",
+                fallSpeed: 0.24,
+                multiplier: 1.2
+            },
+            hard: {
+                name: "むずかしい",
+                badgeClass: "bg-amber-100 text-amber-900",
+                desc: "🏃 素早い判断が必要！",
+                fallSpeed: 0.38,
+                multiplier: 1.5
+            },
+            oni: {
+                name: "👹 鬼",
+                badgeClass: "bg-rose-100 text-rose-800",
+                desc: "🔥 超高速落下！反射神経バトル",
+                fallSpeed: 0.65,
+                multiplier: 2.0
+            },
+            god: {
+                name: "⚡ 神",
+                badgeClass: "bg-purple-600 text-white",
+                desc: "⚡ 理不尽な超音速！一瞬で決断せよ",
+                fallSpeed: 1.35,
+                multiplier: 3.0
+            }
+        };
+
+        const MAX_MISSES = 5;
+
+        let selectedDiffKey = 'easy';
+        let isPlaying = false;
+        let isPaused = false;
+        let timeLeft = 30;
+        let missCount = 0;
+        let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let correctCount = 0;
+        let totalCount = 0;
+        let wrongList = [];
+        let damageFlashAlpha = 0;
+
+        let itemPool = [];
+        let activeBlock = null;
+        let nextItem = null;
+        let floatingEffects = [];
+        let lastFrameTime = 0;
+        let timerInterval = null;
+        let animFrameId = null;
+
+        // 図鑑データ（localStorage保存）
+        let unlockedIds = new Set();
+        let currentDexFilter = 'all';
+
+        try {
+            const saved = JSON.parse(localStorage.getItem('wifi_bt_dex_v1') || '[]');
+            if (Array.isArray(saved)) unlockedIds = new Set(saved);
+        } catch (e) {}
+
+        function saveDex() {
+            try {
+                localStorage.setItem('wifi_bt_dex_v1', JSON.stringify([...unlockedIds]));
+            } catch (e) {}
+            updateDexCounters();
+        }
+
+        function updateDexCounters() {
+            document.getElementById('header-dex-count').innerText = unlockedIds.size;
+            const modalCnt = document.getElementById('dex-modal-count');
+            if (modalCnt) modalCnt.innerText = unlockedIds.size;
+        }
+
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // 全画面切り替え
+        document.getElementById('fullscreen-btn').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        });
+
+        // 難易度選択
+        function selectDifficulty(key) {
+            selectedDiffKey = key;
+            const info = DIFFICULTIES[key];
+            document.getElementById('diff-desc-label').innerText = info.desc;
+
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                const k = btn.dataset.diff;
+                if (k === key) {
+                    if (k === 'easy') btn.className = 'diff-btn py-2.5 px-1 rounded-xl border-2 border-emerald-500 bg-emerald-500 text-white shadow transition';
+                    if (k === 'normal') btn.className = 'diff-btn py-2.5 px-1 rounded-xl border-2 border-sky-500 bg-sky-500 text-white shadow transition';
+                    if (k === 'hard') btn.className = 'diff-btn py-2.5 px-1 rounded-xl border-2 border-amber-500 bg-amber-500 text-slate-950 shadow transition';
+                    if (k === 'oni') btn.className = 'diff-btn py-2.5 px-1 rounded-xl border-2 border-rose-600 bg-rose-600 text-white shadow transition';
+                    if (k === 'god') btn.className = 'diff-btn py-2.5 px-1 rounded-xl border-2 border-purple-600 bg-purple-600 text-white shadow transition';
+                } else {
+                    btn.className = 'diff-btn py-2.5 px-1 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition';
+                }
+            });
+        }
+
+        // プレイ中やリザルトから「最初の画面」へ戻る
+        function returnToTitle() {
+            isPlaying = false;
+            isPaused = false;
+            if (timerInterval) clearInterval(timerInterval);
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+
+            document.getElementById('play-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('header-home-btn').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+
+        function resizeCanvas() {
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                canvas.width = rect.width * window.devicePixelRatio;
+                canvas.height = rect.height * window.devicePixelRatio;
+                ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawNextItemFromPool() {
+            if (itemPool.length === 0) {
+                itemPool = [...ITEMS].sort(() => Math.random() - 0.5);
+            }
+            return itemPool.pop();
+        }
+
+        function spawnBlock() {
+            const current = nextItem || drawNextItemFromPool();
+            nextItem = drawNextItemFromPool();
+
+            document.getElementById('next-icon').innerText = nextItem.icon;
+            document.getElementById('next-title').innerText = nextItem.title;
+
+            activeBlock = {
+                item: current,
+                xRatio: 0.5,
+                targetXRatio: 0.5,
+                yRatio: 0.06
+            };
+        }
+
+        function startGame() {
+            isPlaying = true;
+            isPaused = false;
+            timeLeft = 30;
+            missCount = 0;
+            score = 0;
+            combo = 0;
+            maxCombo = 0;
+            correctCount = 0;
+            totalCount = 0;
+            wrongList = [];
+            itemPool = [];
+            floatingEffects = [];
+            damageFlashAlpha = 0;
+
+            const diffInfo = DIFFICULTIES[selectedDiffKey];
+            const badge = document.getElementById('play-diff-badge');
+            badge.innerText = diffInfo.name;
+            badge.className = `${diffInfo.badgeClass} px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-black`;
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('play-screen').classList.remove('hidden');
+            document.getElementById('header-home-btn').classList.remove('hidden');
+
+            resizeCanvas();
+            nextItem = drawNextItemFromPool();
+            spawnBlock();
+            updateHud();
+
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (isPaused) return;
+                timeLeft--;
+                updateHud();
+                if (timeLeft <= 0) {
+                    endGame('timeup');
+                }
+            }, 1000);
+
+            lastFrameTime = performance.now();
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            animFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function updateHud() {
+            document.getElementById('timer-text').innerText = timeLeft;
+            document.getElementById('score-text').innerText = score;
+
+            const remainingLives = Math.max(0, MAX_MISSES - missCount);
+            const heartsStr = '❤️'.repeat(remainingLives) + '🖤'.repeat(MAX_MISSES - remainingLives);
+            document.getElementById('life-hearts').innerText = heartsStr;
+        }
+
+        function moveHorizontal(dir) {
+            if (!isPlaying || isPaused || !activeBlock) return;
+            activeBlock.targetXRatio = Math.max(0.22, Math.min(0.78, activeBlock.targetXRatio + dir * 0.28));
+        }
+
+        function hardDrop() {
+            if (!isPlaying || isPaused || !activeBlock) return;
+            if (Math.abs(activeBlock.targetXRatio - 0.5) < 0.05) {
+                activeBlock.targetXRatio = activeBlock.xRatio < 0.5 ? 0.24 : 0.76;
+            }
+            activeBlock.xRatio = activeBlock.targetXRatio;
+            activeBlock.yRatio = 0.80;
+            judgeLanding();
+        }
+
+        function judgeLanding() {
+            if (!activeBlock) return;
+            totalCount++;
+
+            const chosenBasket = activeBlock.xRatio < 0.5 ? 'bluetooth' : 'wifi';
+            const isCorrect = (chosenBasket === activeBlock.item.answer);
+            const diffInfo = DIFFICULTIES[selectedDiffKey];
+
+            if (isCorrect) {
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+                correctCount++;
+
+                const isNew = !unlockedIds.has(activeBlock.item.id);
+                if (isNew) {
+                    unlockedIds.add(activeBlock.item.id);
+                    saveDex();
+                }
+
+                const base = 100 + Math.min(combo * 10, 50);
+                const gained = Math.round(base * diffInfo.multiplier);
+                score += gained;
+
+                floatingEffects.push({
+                    xRatio: chosenBasket === 'bluetooth' ? 0.25 : 0.75,
+                    yRatio: 0.70,
+                    text: isNew ? `🆕 図鑑登録! +${gained}点` : `⭕ +${gained}点 (${combo}連続)`,
+                    sub: activeBlock.item.reason,
+                    color: isNew ? '#facc15' : '#4ade80',
+                    alpha: 1.0
+                });
+
+                updateHud();
+                spawnBlock();
+            } else {
+                combo = 0;
+                missCount++;
+                damageFlashAlpha = 0.45;
+                wrongList.push(`${activeBlock.item.icon} ${activeBlock.item.title} → 正解は【${activeBlock.item.answer === 'bluetooth' ? 'Bluetoothかご' : 'Wi-Fiかご'}】`);
+
+                const rem = MAX_MISSES - missCount;
+                floatingEffects.push({
+                    xRatio: chosenBasket === 'bluetooth' ? 0.25 : 0.75,
+                    yRatio: 0.70,
+                    text: rem > 0 ? `❌ ミス！残りライフ ${rem}` : `💔 5回ミス！ゲームオーバー`,
+                    sub: activeBlock.item.reason,
+                    color: '#fb7185',
+                    alpha: 1.0
+                });
+
+                updateHud();
+
+                // 5回ミスしたら即ゲームオーバー！
+                if (missCount >= MAX_MISSES) {
+                    endGame('gameover');
+                    return;
+                }
+                spawnBlock();
+            }
+        }
+
+        function gameLoop(now) {
+            if (!isPlaying) return;
+            const dt = Math.min((now - lastFrameTime) / 1000, 0.1);
+            lastFrameTime = now;
+
+            if (!isPaused) {
+                const fallSpeed = DIFFICULTIES[selectedDiffKey].fallSpeed;
+
+                if (activeBlock) {
+                    activeBlock.xRatio += (activeBlock.targetXRatio - activeBlock.xRatio) * Math.min(1, dt * 22);
+                    activeBlock.yRatio += fallSpeed * dt;
+
+                    if (activeBlock.yRatio >= 0.79) {
+                        judgeLanding();
+                        if (!isPlaying) return;
+                    }
+                }
+
+                if (damageFlashAlpha > 0) {
+                    damageFlashAlpha = Math.max(0, damageFlashAlpha - 1.5 * dt);
+                }
+
+                for (let i = floatingEffects.length - 1; i >= 0; i--) {
+                    floatingEffects[i].yRatio -= 0.11 * dt;
+                    floatingEffects[i].alpha -= 0.75 * dt;
+                    if (floatingEffects[i].alpha <= 0) {
+                        floatingEffects.splice(i, 1);
+                    }
+                }
+            }
+
+            drawField();
+            animFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function drawRoundedRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function drawField() {
+            const w = canvas.width / window.devicePixelRatio;
+            const h = canvas.height / window.devicePixelRatio;
+            ctx.clearRect(0, 0, w, h);
+
+            // 背景グリッド線
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+            ctx.lineWidth = 1;
+            const gridSize = 28;
+            for (let gx = 0; gx < w; gx += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(gx, 0);
+                ctx.lineTo(gx, h);
+                ctx.stroke();
+            }
+            for (let gy = 0; gy < h; gy += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, gy);
+                ctx.lineTo(w, gy);
+                ctx.stroke();
+            }
+
+            // 中央の仕切りガイド線
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.setLineDash([8, 6]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(w / 2, 10);
+            ctx.lineTo(w / 2, h - 10);
+            ctx.stroke();
+            ctx.restore();
+
+            const isLeftSide = activeBlock && activeBlock.xRatio < 0.5;
+            const isRightSide = activeBlock && activeBlock.xRatio >= 0.5;
+
+            if (activeBlock) {
+                const bx = activeBlock.xRatio * w;
+                const by = activeBlock.yRatio * h;
+                ctx.save();
+                ctx.strokeStyle = isLeftSide ? 'rgba(59, 130, 246, 0.45)' : 'rgba(249, 115, 22, 0.45)';
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(bx, by + 35);
+                ctx.lineTo(bx, h * 0.78);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 下部2つのかご描画
+            const basketTop = h * 0.78;
+            const basketH = h * 0.20;
+            const pad = 10;
+            const halfW = w / 2;
+
+            // 左かご：Bluetooth
+            drawRoundedRect(ctx, pad, basketTop, halfW - pad * 1.5, basketH, 14);
+            ctx.fillStyle = isLeftSide ? 'rgba(37, 99, 235, 0.95)' : 'rgba(30, 58, 138, 0.75)';
+            ctx.fill();
+            ctx.lineWidth = isLeftSide ? 4 : 2;
+            ctx.strokeStyle = isLeftSide ? '#93c5fd' : '#3b82f6';
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.font = `900 ${Math.max(14, Math.min(20, w * 0.035))}px "Noto Sans JP", sans-serif`;
+            ctx.fillText('🟦 Bluetooth かご', halfW * 0.5, basketTop + basketH * 0.44);
+            ctx.fillStyle = '#dbeafe';
+            ctx.font = `700 ${Math.max(10, Math.min(13, w * 0.023))}px "Noto Sans JP", sans-serif`;
+            ctx.fillText('イヤホン・マウス等の周辺機器', halfW * 0.5, basketTop + basketH * 0.76);
+
+            // 右かご：Wi-Fi
+            drawRoundedRect(ctx, halfW + pad * 0.5, basketTop, halfW - pad * 1.5, basketH, 14);
+            ctx.fillStyle = isRightSide ? 'rgba(234, 88, 12, 0.95)' : 'rgba(124, 45, 18, 0.75)';
+            ctx.fill();
+            ctx.lineWidth = isRightSide ? 4 : 2;
+            ctx.strokeStyle = isRightSide ? '#fdba74' : '#f97316';
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `900 ${Math.max(14, Math.min(20, w * 0.035))}px "Noto Sans JP", sans-serif`;
+            ctx.fillText('🟧 Wi-Fi かご', halfW * 1.5, basketTop + basketH * 0.44);
+            ctx.fillStyle = '#ffedd5';
+            ctx.font = `700 ${Math.max(10, Math.min(13, w * 0.023))}px "Noto Sans JP", sans-serif`;
+            ctx.fillText('動画・大容量通信・ネット接続', halfW * 1.5, basketTop + basketH * 0.76);
+
+            // 落下中のお題ブロック描画
+            if (activeBlock) {
+                const blockW = Math.min(245, w * 0.46);
+                const blockH = 72;
+                const cx = activeBlock.xRatio * w;
+                const cy = activeBlock.yRatio * h;
+                const rx = cx - blockW / 2;
+                const ry = cy - blockH / 2;
+
+                drawRoundedRect(ctx, rx, ry, blockW, blockH, 16);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = isLeftSide ? '#3b82f6' : '#f97316';
+                ctx.stroke();
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#0f172a';
+                ctx.font = `900 ${Math.max(12, Math.min(16, blockW * 0.075))}px "Noto Sans JP", sans-serif`;
+                ctx.fillText(`${activeBlock.item.icon} ${activeBlock.item.title}`, cx, cy - 4);
+
+                ctx.fillStyle = '#475569';
+                ctx.font = `700 ${Math.max(10, Math.min(12, blockW * 0.055))}px "Noto Sans JP", sans-serif`;
+                ctx.fillText(activeBlock.item.sub, cx, cy + 18);
+            }
+
+            // ミス時の赤フラッシュ演出
+            if (damageFlashAlpha > 0) {
+                ctx.fillStyle = `rgba(239, 68, 68, ${damageFlashAlpha})`;
+                ctx.fillRect(0, 0, w, h);
+            }
+
+            // 正解・不正解ポップアップ表示
+            floatingEffects.forEach(ef => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ef.alpha);
+                const fx = ef.xRatio * w;
+                const fy = ef.yRatio * h;
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = ef.color;
+                ctx.font = `900 ${Math.max(15, Math.min(21, w * 0.038))}px "Noto Sans JP", sans-serif`;
+                ctx.fillText(ef.text, fx, fy);
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = `700 ${Math.max(10, Math.min(13, w * 0.023))}px "Noto Sans JP", sans-serif`;
+                ctx.fillText(ef.sub, w / 2, fy + 22);
+                ctx.restore();
+            });
+        }
+
+        function endGame(reasonType) {
+            isPlaying = false;
+            clearInterval(timerInterval);
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+
+            document.getElementById('play-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            const reasonBadge = document.getElementById('result-end-reason');
+            if (reasonType === 'gameover') {
+                reasonBadge.innerText = "💔 ミス5回でゲームオーバー！";
+                reasonBadge.className = "bg-rose-100 text-rose-900 border border-rose-300 text-xs font-black px-3 py-0.5 rounded-full";
+            } else {
+                reasonBadge.innerText = "🏁 30秒クリア（タイムアップ）！";
+                reasonBadge.className = "bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black px-3 py-0.5 rounded-full";
+            }
+
+            const diffInfo = DIFFICULTIES[selectedDiffKey];
+            document.getElementById('result-diff-tag').innerText = `難易度：${diffInfo.name}（×${diffInfo.multiplier}倍）`;
+            document.getElementById('result-score').innerText = `${score} 点`;
+            document.getElementById('result-correct').innerText = `${correctCount} 個`;
+            document.getElementById('result-max-combo').innerText = `${maxCombo} 連続`;
+            document.getElementById('result-dex').innerText = `${unlockedIds.size} / 36`;
+
+            const rankEl = document.getElementById('result-rank');
+            if (score >= 2500) {
+                rankEl.innerText = "⚡ SSSランク：通信界のゴッド！";
+            } else if (score >= 1500) {
+                rankEl.innerText = "👑 Sランク：ネットワークの神！";
+            } else if (score >= 900) {
+                rankEl.innerText = "🏆 Aランク：通信マスター！";
+            } else if (score >= 400) {
+                rankEl.innerText = "✨ Bランク：バッチリ仕分けできた！";
+            } else {
+                rankEl.innerText = "👍 Cランク：もう1回でハイスコアを狙おう！";
+            }
+
+            const reviewBox = document.getElementById('review-box');
+            const reviewList = document.getElementById('review-list');
+            reviewList.innerHTML = '';
+            if (wrongList.length > 0) {
+                reviewBox.classList.remove('hidden');
+                [...new Set(wrongList)].forEach(txt => {
+                    const li = document.createElement('li');
+                    li.innerText = txt;
+                    reviewList.appendChild(li);
+                });
+            } else {
+                reviewBox.classList.add('hidden');
+            }
+
+            if (reasonType !== 'gameover' && score >= 700 && typeof confetti === 'function') {
+                confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+            }
+        }
+
+        // =========================================================================
+        // モーダル制御（やり方・図鑑）
+        // =========================================================================
+        function openHelpModal() {
+            if (isPlaying) isPaused = true;
+            document.getElementById('help-modal').classList.remove('hidden');
+        }
+
+        function closeHelpModal() {
+            document.getElementById('help-modal').classList.add('hidden');
+            if (isPlaying) {
+                lastFrameTime = performance.now();
+                isPaused = false;
+            }
+        }
+
+        function openEncyclopediaModal() {
+            if (isPlaying) isPaused = true;
+            updateDexCounters();
+            renderDexGrid();
+            document.getElementById('dex-modal').classList.remove('hidden');
+        }
+
+        function closeEncyclopediaModal() {
+            document.getElementById('dex-modal').classList.add('hidden');
+            if (isPlaying) {
+                lastFrameTime = performance.now();
+                isPaused = false;
+            }
+        }
+
+        function setDexFilter(filterKey) {
+            currentDexFilter = filterKey;
+            document.getElementById('dex-tab-all').className = filterKey === 'all' ? 'bg-slate-800 text-white px-3 py-1.5 rounded-xl' : 'bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl';
+            document.getElementById('dex-tab-bt').className = filterKey === 'bluetooth' ? 'bg-blue-600 text-white px-3 py-1.5 rounded-xl' : 'bg-blue-100 text-blue-900 px-3 py-1.5 rounded-xl';
+            document.getElementById('dex-tab-wifi').className = filterKey === 'wifi' ? 'bg-orange-500 text-white px-3 py-1.5 rounded-xl' : 'bg-orange-100 text-orange-900 px-3 py-1.5 rounded-xl';
+            renderDexGrid();
+        }
+
+        function unlockAllDexDebug() {
+            ITEMS.forEach(it => unlockedIds.add(it.id));
+            saveDex();
+            renderDexGrid();
+        }
+
+        function renderDexGrid() {
+            const grid = document.getElementById('dex-grid');
+            grid.innerHTML = '';
+
+            const filtered = ITEMS.filter(it => currentDexFilter === 'all' || it.answer === currentDexFilter);
+            filtered.forEach((item) => {
+                const isUnlocked = unlockedIds.has(item.id);
+                const card = document.createElement('div');
+
+                if (isUnlocked) {
+                    const isBt = item.answer === 'bluetooth';
+                    card.className = isBt
+                        ? 'bg-blue-50/70 border-2 border-blue-300 rounded-2xl p-3 flex items-start gap-2.5'
+                        : 'bg-orange-50/70 border-2 border-orange-300 rounded-2xl p-3 flex items-start gap-2.5';
+                    card.innerHTML = `
+                        <div class="text-3xl shrink-0">${item.icon}</div>
+                        <div class="min-w-0 flex-grow space-y-1">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="font-black text-sm text-slate-900 truncate">${item.title}</span>
+                                <span class="${isBt ? 'bg-blue-600' : 'bg-orange-500'} text-white text-[10px] font-black px-2 py-0.5 rounded-full shrink-0">
+                                    ${isBt ? 'Bluetooth' : 'Wi-Fi'}
+                                </span>
+                            </div>
+                            <p class="text-[11px] font-bold text-slate-700 leading-snug">${item.reason}</p>
+                        </div>
+                    `;
+                } else {
+                    card.className = 'bg-slate-100 border-2 border-dashed border-slate-300 rounded-2xl p-3 flex items-center gap-3 text-slate-400';
+                    card.innerHTML = `
+                        <div class="text-2xl font-black w-9 text-center">？</div>
+                        <div>
+                            <div class="font-black text-xs text-slate-500">未発見のデータ（${item.sub}）</div>
+                            <div class="text-[10px] font-bold">ゲームで正しく仕分けすると解放されます</div>
+                        </div>
+                    `;
+                }
+                grid.appendChild(card);
+            });
+        }
+
+        // キーボード操作（← → ↓ スペース）
+        document.addEventListener('keydown', (e) => {
+            if (!isPlaying || isPaused) return;
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                moveHorizontal(-1);
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                moveHorizontal(1);
+            } else if (e.key === 'ArrowDown' || e.key === ' ') {
+                e.preventDefault();
+                hardDrop();
+            }
+        });
+
+        // キャンバス直接タップでも左右レーン移動できるように（Chromebookタッチ対応）
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!isPlaying || isPaused || !activeBlock) return;
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            if (clickX < rect.width / 2) {
+                activeBlock.targetXRatio = 0.25;
+            } else {
+                activeBlock.targetXRatio = 0.75;
+            }
+        });
+
+        // 初期化
+        updateDexCounters();
+    </script>
+</body>
+</html>
